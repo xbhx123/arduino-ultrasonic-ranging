@@ -30,7 +30,7 @@
 
 \title{\textbf{单片机原理与应用微型项目实验报告}\\[6pt]
 \large 基于 LY-F2 的温湿度声速补偿超声波测距与抗噪预警仪}
-\author{姓名：姜世骥 \quad 班级：2025级应用物理学（钱三强英才班） \quad 学号：\underline{\hspace{2.5cm}}}
+\author{姓名：姜世骥 \quad 班级：2025级应用物理学（钱三强英才班） \quad 学号：20250124}
 \date{\today}
 
 \begin{document}
@@ -241,7 +241,10 @@ DHT11 采用单总线数字协议，出厂已完成校准（温度精度 $\pm 2\
   \item \textbf{无回波时界面卡顿}：\texttt{pulseIn()} 默认超时为 $1\ \mathrm{s}$，显式限制超时为 $25000\ \mu\mathrm{s}$ 后系统循环保持流畅。
 \end{itemize}
 
-\subsection{项目扩展方向}
+\subsection{项目扩展方向与开源代码仓库}
 基于当前套件中配备的 \textbf{SG90 舵机}，可将 HC-SR04 探头架设于舵机转轴，每步进 $5^\circ$ 采样一次并打包角度--距离极坐标帧上传上位机，即可低成本升级为 \textbf{180° 桌面超声波声呐扫描雷达}。
+
+\noindent\textbf{项目开源代码与实测数据仓库}：本项目完整固件源码（\texttt{ultrasonic\_ranging.ino}）、上位机采集与绘图脚本（\texttt{collect\_and\_plot.py}）、交互式硬件接线图、100 帧实测 CSV 数据及预警演示视频均已托管至 GitHub：\\
+\url{https://github.com/xbhx123/arduino-ultrasonic-ranging}
 
 \end{document}

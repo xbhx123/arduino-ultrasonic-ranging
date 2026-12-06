@@ -19,6 +19,7 @@ report/*.doc
 report/*.docx
 report/*.pdf
 
-# Internal handover/guide docs with local environment notes
+# Internal handover/guide docs & local report builder with personal student metadata
 项目交接文档.md
 README_接线与操作指南.md
+scripts/build_word_report.py
