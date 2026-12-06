@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>基于 LY-F2 的温湿度声速补偿超声波测距与抗噪预警仪</title>
+  <style>
+    :root {
+      --slate: #4A6572;
+      --slate-light: #7B93A0;
+      --terra: #C27A5E;
+      --bg: #F6F8FA;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #4B5563;
+      --border: #E5E7EB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .hero {
+      background: linear-gradient(135deg, #354B56 0%, var(--slate) 60%, #5F7A88 100%);
+      color: #fff;
+      padding: 2.6rem 1.2rem 2.2rem;
+      border-bottom: 4px solid var(--terra);
+    }
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0 1.2rem;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(194, 122, 94, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #FDECE6;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      margin-bottom: 0.7rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.75rem;
+      line-height: 1.3;
+    }
+    .subtitle {
+      margin: 0 0 1.3rem;
+      color: #E2E8F0;
+      font-size: 0.98rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.52rem 1.05rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--terra); color: #fff; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    main { padding: 1.8rem 0 3rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.4rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 0.9rem;
+      font-size: 1.2rem;
+      color: var(--slate);
+      border-left: 4px solid var(--terra);
+      padding-left: 0.65rem;
+    }
+    .video-wrap {
+      background: #0F172A;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 0.9rem;
+    }
+    video {
+      display: block;
+      width: 100%;
+      max-height: 520px;
+    }
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .pill {
+      padding: 0.28rem 0.7rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.83rem;
+    }
+    .pill-safe { background: #EDF2F5; color: var(--slate); border: 1px solid #CBD5E1; }
+    .pill-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .pill-danger { background: #FBF2EE; color: #9A3412; border: 1px solid #FDBA74; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.4rem;
+    }
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--slate);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+    }
+    .metric-card.accent { border-top-color: var(--terra); }
+    .metric-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .metric-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.1rem;
+    }
+    figure {
+      margin: 0;
+      background: #FAFBFC;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 5px;
+      display: block;
+      margin: 0 auto 0.55rem;
+    }
+    figcaption {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding: 1.2rem;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+    footer a { color: var(--slate); }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">东北大学 · 大学物理实验（Arduino 单片机入门实验）</div>
+      <h1>基于 LY-F2 的温湿度声速补偿超声波测距与抗噪预警仪</h1>
+      <p class="subtitle">ATmega328P @ 16 MHz · HC-SR04 + DHT11 + LCD1602 (4-bit) · 5 帧去极值中位值平均滤波 · 115200 bps 串口 CSV 分析</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/xbhx123/arduino-ultrasonic-ranging" target="_blank" rel="noopener">GitHub 开源仓库</a>
+        <a class="btn btn-secondary" href="https://github.com/xbhx123/arduino-ultrasonic-ranging/blob/main/ultrasonic_ranging/ultrasonic_ranging.ino" target="_blank" rel="noopener">查看固件源码 (.ino)</a>
+        <a class="btn btn-secondary" href="./wiring_diagram.html" target="_blank" rel="noopener">交互式硬件接线图</a>
+        <a class="btn btn-secondary" href="https://github.com/xbhx123/arduino-ultrasonic-ranging/blob/main/data/noise_data.csv" target="_blank" rel="noopener">实测 CSV 数据</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>三级近场声光预警实机演示视频</h2>
+      <div class="video-wrap">
+        <video controls playsinline preload="metadata" poster="photos/hardware_front_lcd.jpg">
+          <source src="photos/demo_alarm.mp4" type="video/mp4" />
+          您的浏览器不支持 HTML5 视频播放，请 <a href="photos/demo_alarm.mp4">点击下载 MP4 演示视频</a>。
+        </video>
+      </div>
+      <div class="status-pills">
+        <div class="pill-group">
+          <span class="pill pill-safe">&gt; 30 cm 安全区：静默 · LED 熄灭</span>
+          <span class="pill pill-warn">15~30 cm 警戒区：1500 Hz 缓鸣 · LED 慢闪</span>
+          <span class="pill pill-danger">≤ 15 cm 近场危险：2400 Hz 急鸣 · LED 快闪</span>
+        </div>
+        <a href="photos/demo_alarm.mp4" download style="color: var(--slate); font-weight: 600; text-decoration: none;">下载 MP4 原片 (1.54 MB)</a>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="metric-card">
+        <div class="metric-val">29.0% ↓</div>
+        <div class="metric-label">5 帧去极值中位平均滤波标准差降幅（2.886 → 2.049 cm）</div>
+      </div>
+      <div class="metric-card accent">
+        <div class="metric-val">+0.47 cm (+2.56%)</div>
+        <div class="metric-label">DHT11 温湿度声速补偿修正（27.6 °C, 46% RH → 348.7 m/s）</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">0.0000 cm</div>
+        <div class="metric-label">末尾静态无遮挡区间（第 90–100 帧）滤波后标准差</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>硬件实物搭建实拍</h2>
+      <div class="gallery">
+        <figure>
+          <img src="photos/hardware_front_lcd.jpg" alt="主控与LCD运行界面" />
+          <figcaption>图(a) LY-F2 主控板与 LCD1602 运行界面（D: 23.9cm 28C45% / THR:30cm [HOLD]）</figcaption>
+        </figure>
+        <figure>
+          <img src="photos/hardware_sensors.jpg" alt="传感器与电位器接线视角" />
+          <figcaption>图(b) 传感器侧视角：HC-SR04、DHT11、100 kΩ 电位器及按键/蜂鸣器布线</figcaption>
+        </figure>
+        <figure>
+          <img src="photos/hardware_top.jpg" alt="面包板全局俯视图" />
+          <figcaption>图(c) 面包板与主控板全局俯视布线图</figcaption>
+        </figure>
+        <figure>
+          <img src="photos/hardware_lcd_closeup.jpg" alt="LCD1602近距特写" />
+          <figcaption>图(d) LCD1602 双行字符显示近距特写（含 100 kΩ 偏压调节电位器）</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>系统原理框图与实测抗噪分析图表</h2>
+      <div class="gallery">
+        <figure>
+          <img src="figures/fig0c_sound_speed_model.png" alt="温湿度声速补偿曲线" />
+          <figcaption>温湿度双参数声速补偿模型与固定 340 m/s 偏差曲线</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/fig0_system_architecture.png" alt="系统总体架构" />
+          <figcaption>系统总体硬件架构与外设引脚数据流框图</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/fig0b_software_flowchart.png" alt="主程序流程图" />
+          <figcaption>非阻塞 millis() 时间片轮询与多级声光预警流程图</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/fig4_spike_zoom_and_steady.png" alt="突发毛刺剥离与稳态收敛" />
+          <figcaption>单帧突发尖峰毛刺剥离放大与末尾稳态区间收敛对比</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/fig1_filter_timeseries.png" alt="滤波抗噪时序对比" />
+          <figcaption>100 帧实测去极值滤波抗噪与温湿度声速补偿时序对比</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/fig2_stability_hist.png" alt="稳态抖动分布直方图" />
+          <figcaption>滤波前后相对中位值稳态抖动分布收敛直方图</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    源码托管于 <a href="https://github.com/xbhx123/arduino-ultrasonic-ranging" target="_blank" rel="noopener">github.com/xbhx123/arduino-ultrasonic-ranging</a>
+  </footer>
+</body>
+</html>

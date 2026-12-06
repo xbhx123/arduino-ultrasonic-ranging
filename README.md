@@ -1,5 +1,7 @@
 # 基于 LY-F2 的温湿度声速补偿超声波测距与抗噪预警仪
 
+> **在线视频演示与交互展示页（GitHub Pages）**：<https://xbhx123.github.io/arduino-ultrasonic-ranging/>
+
 本项目为东北大学《大学物理实验（Arduino单片机入门实验）》课程项目，基于 **LY-F2 v3.0（ATmega328P @ 16 MHz，兼容 Arduino UNO R3）** 开发板与配套传感器套件设计并实现。系统通过 **DHT11** 实时采集环境温湿度修正空气声速，结合 **5 帧去极值中位值平均滤波** 抑制突发遮挡尖峰毛刺，并在 **LCD1602** 上实现非阻塞实时显示与多级声光预警。
 
 ## 项目亮点
@@ -28,7 +30,7 @@
 ![硬件实物与LCD界面](photos/hardware_front_lcd.jpg)
 ![传感器与电位器接线视角](photos/hardware_sensors.jpg)
 
-演示视频见 [`photos/demo_alarm.mp4`](photos/demo_alarm.mp4)（展示目标从安全区移入警戒区 1500 Hz 缓鸣、进入近场危险区 2400 Hz 急鸣及移开恢复的全过程）。
+在线播放页面：<https://xbhx123.github.io/arduino-ultrasonic-ranging/>（原始视频文件 [`photos/demo_alarm.mp4`](photos/demo_alarm.mp4)，展示目标从安全区移入警戒区 1500 Hz 缓鸣、进入近场危险区 2400 Hz 急鸣及移开恢复的全过程）。
 
 ### 实测滤波与声速补偿曲线
 
