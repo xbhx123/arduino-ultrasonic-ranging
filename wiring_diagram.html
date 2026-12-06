@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LY-F2 温湿度声速补偿超声波测距仪 — 交互式接线示意图</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --border: #dfe3e8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #7B93A0;
+      --accent-warm: #C27A5E;
+      --vcc: #dc2626;
+      --gnd: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #111827;
+      color: #f9fafb;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    header .sub {
+      font-size: 12.5px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .progress-pill {
+      background: #1f2937;
+      border: 1px solid #374151;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: #e5e7eb;
+    }
+    .btn {
+      border: 1px solid #4b5563;
+      background: #1f2937;
+      color: #f9fafb;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #374151; }
+    .btn-primary {
+      background: var(--accent-warm);
+      border-color: var(--accent-warm);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #fafbfc;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .svg-wrap {
+      padding: 10px;
+      background: #ffffff;
+      overflow-x: auto;
+    }
+    svg#wiringSvg {
+      width: 100%;
+      height: auto;
+      min-width: 920px;
+      display: block;
+      user-select: none;
+    }
+
+    /* 交互高亮样式 */
+    .wire {
+      fill: none;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: opacity 0.18s, stroke-width 0.18s;
+    }
+    .wire.dimmed { opacity: 0.12; }
+    .wire.active {
+      stroke-width: 4.5;
+      filter: drop-shadow(0 0 3px rgba(0,0,0,0.28));
+    }
+    .wire.done-wire {
+      stroke-dasharray: 6 4;
+      opacity: 0.45;
+    }
+    .module-group {
+      cursor: pointer;
+      transition: opacity 0.18s;
+    }
+    .module-group.dimmed { opacity: 0.35; }
+    .pin-dot { cursor: pointer; }
+    .pin-label {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* 右侧核对清单与提示 */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+    .checklist {
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+    .wire-row {
+      display: grid;
+      grid-template-columns: 24px 12px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-bottom: 1px solid #f1f3f5;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .wire-row:hover { background: #f8fafc; }
+    .wire-row.selected { background: #eef6ff; }
+    .wire-row.checked { color: #9ca3af; text-decoration: line-through; }
+    .wire-color-bar {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+    .wire-meta {
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: none !important;
+      display: block;
+    }
+    .tips-box {
+      padding: 12px 16px;
+      font-size: 12.5px;
+    }
+    .tips-box ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+    .tips-box li { margin-bottom: 6px; }
+    code {
+      font-family: Consolas, monospace;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LY-F2 v3.0 温湿度声速补偿超声波测距仪 — 交互式接线示意图</h1>
+      <div class="sub">适配硬件：LY-F2 主控板 · LCD1602 (16-pin 4-bit) · HC-SR04 · DHT11 温湿度传感器 · 无源蜂鸣器 · LED · 双按键</div>
+    </div>
+    <div class="header-actions">
+      <div class="progress-pill" id="progressText">接线进度：0 / 0</div>
+      <button class="btn" onclick="resetFilter()">显示全部连线</button>
+      <button class="btn btn-primary" onclick="clearChecklist()">清空勾选</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧交互式矢量接线图 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>矢量接线原理图（点击任意模块或导线可高亮聚焦）</h2>
+        <div class="legend">
+          <span><i class="dot" style="background:#dc2626"></i>5V 电源轨</span>
+          <span><i class="dot" style="background:#1f2937"></i>GND 地线轨</span>
+          <span><i class="dot" style="background:#0284c7"></i>LCD1602 控制/数据</span>
+          <span><i class="dot" style="background:#059669"></i>超声波 HC-SR04</span>
+          <span><i class="dot" style="background:#d97706"></i>DHT11 温湿度</span>
+          <span><i class="dot" style="background:#7c3aed"></i>蜂鸣器 / LED</span>
+          <span><i class="dot" style="background:#db2777"></i>按键输入</span>
+        </div>
+      </div>
+      <div class="svg-wrap">
+        <svg id="wiringSvg" viewBox="0 0 1280 780" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1280" height="780" fill="url(#grid)" />
+
+          <!-- 左右两侧面包板电源轨 (5V 红 / GND 黑) -->
+          <g id="power-rails">
+            <!-- 左电源轨 -->
+            <rect x="366" y="45" width="28" height="690" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+            <line x1="375" y1="60" x2="375" y2="720" stroke="#dc2626" stroke-width="3.5" />
+            <line x1="386" y1="60" x2="386" y2="720" stroke="#1f2937" stroke-width="3.5" />
+            <text x="372" y="53" font-size="10" font-weight="700" fill="#dc2626">5V</text>
+            <text x="383" y="732" font-size="10" font-weight="700" fill="#1f2937">GND</text>
+
+            <!-- 右电源轨 -->
+            <rect x="886" y="45" width="28" height="690" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+            <line x1="895" y1="60" x2="895" y2="720" stroke="#dc2626" stroke-width="3.5" />
+            <line x1="906" y1="60" x2="906" y2="720" stroke="#1f2937" stroke-width="3.5" />
+            <text x="891" y="53" font-size="10" font-weight="700" fill="#dc2626">5V</text>
+            <text x="901" y="732" font-size="10" font-weight="700" fill="#1f2937">GND</text>
+          </g>
+
+          <!-- 导线图层 (由 JS 统一生成以保证端点与清单 100% 一致) -->
+          <g id="wiresLayer"></g>
+
+          <!-- ==================== 中央：LY-F2 v3.0 主控板 ==================== -->
+          <g id="mod-mcu" class="module-group" onclick="filterByModule('all')">
+            <rect x="444" y="244" width="388" height="288" rx="12" fill="rgba(0,0,0,0.08)" />
+            <rect x="440" y="240" width="388" height="288" rx="12" fill="#c02d34" stroke="#881b20" stroke-width="2" />
+
+            <!-- USB-B 方口与 DC 圆口 -->
+            <rect x="415" y="268" width="44" height="52" rx="3" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5" />
+            <text x="437" y="298" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">USB</text>
+            <rect x="418" y="446" width="42" height="44" rx="4" fill="#1f2937" stroke="#111827" stroke-width="1.5" />
+            <text x="439" y="472" text-anchor="middle" font-size="9" font-weight="700" fill="#e5e7eb">DC</text>
+
+            <rect x="615" y="348" width="52" height="52" rx="3" fill="#1f2937" transform="rotate(45 641 374)" />
+            <text x="641" y="371" text-anchor="middle" font-size="8.5" fill="#d1d5db" font-weight="700">ATmega</text>
+            <text x="641" y="382" text-anchor="middle" font-size="8.5" fill="#d1d5db" font-weight="700">328P</text>
+            <text x="530" y="340" font-size="18" font-weight="800" fill="#fef2f2">LY-F2</text>
+            <text x="530" y="357" font-size="11" fill="#fecaca">v3.0 (兼容 UNO R3)</text>
+
+            <circle cx="545" cy="295" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="1" />
+            <text x="554" y="299" font-size="9.5" fill="#fef3c7">L (D13)</text>
+
+            <rect x="468" y="246" width="160" height="22" rx="3" fill="#991b1b" stroke="#fecaca" stroke-width="0.8" />
+            <rect x="636" y="246" width="128" height="22" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="0.8" />
+            <rect x="502" y="500" width="114" height="22" rx="3" fill="#15803d" stroke="#bbf7d0" stroke-width="0.8" />
+            <rect x="636" y="500" width="98" height="22" rx="3" fill="#1d4ed8" stroke="#bfdbfe" stroke-width="0.8" />
+
+            <rect x="784" y="334" width="36" height="66" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="0.8" />
+            <text x="802" y="328" text-anchor="middle" font-size="9" font-weight="700" fill="#fef08a">扩展5V</text>
+            <rect x="784" y="416" width="36" height="66" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="0.8" />
+            <text x="802" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="#fef08a">扩展GND</text>
+
+            <g id="mcuPinsLayer"></g>
+          </g>
+
+          <!-- ==================== 左上：LCD1602 (16-pin) + 电位器 + 220Ω ==================== -->
+          <g id="mod-lcd" class="module-group" onclick="filterByModule('lcd')">
+            <rect x="26" y="34" width="318" height="162" rx="8" fill="#166534" stroke="#14532d" stroke-width="2" />
+            <rect x="44" y="50" width="282" height="92" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5" />
+            <text x="60" y="88" font-family="Consolas, monospace" font-size="18" fill="#e0f2fe" font-weight="700">D: 35.4cm 24C45%</text>
+            <text x="60" y="118" font-family="Consolas, monospace" font-size="17" fill="#bae6fd">THR:30cm [COMP]</text>
+            <text x="45" y="158" font-size="11" font-weight="700" fill="#dcfce7">LCD1602 液晶屏 (16-pin 4-bit 并口)</text>
+
+            <rect x="30" y="246" width="134" height="84" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8" />
+            <circle cx="97" cy="276" r="16" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+            <line x1="97" y1="276" x2="107" y2="265" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round" />
+            <text x="97" y="305" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">10kΩ 电位器</text>
+            <text x="97" y="320" text-anchor="middle" font-size="9.5" fill="#475569">调节 LCD 对比度</text>
+
+            <rect x="200" y="252" width="136" height="72" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.8" />
+            <rect x="234" y="271" width="68" height="16" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1.2" />
+            <line x1="246" y1="271" x2="246" y2="287" stroke="#dc2626" stroke-width="3" />
+            <line x1="258" y1="271" x2="258" y2="287" stroke="#dc2626" stroke-width="3" />
+            <line x1="270" y1="271" x2="270" y2="287" stroke="#92400e" stroke-width="3" />
+            <text x="268" y="304" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">220Ω 限流电阻</text>
+            <text x="268" y="317" text-anchor="middle" font-size="9.5" fill="#475569">保护背光 A 引脚</text>
+          </g>
+
+          <!-- ==================== 左中：HC-SR04 超声波模块 ==================== -->
+          <g id="mod-hcsr04" class="module-group" onclick="filterByModule('hcsr04')">
+            <rect x="30" y="382" width="248" height="148" rx="10" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2" />
+            <circle cx="96" cy="442" r="34" fill="#e2e8f0" stroke="#475569" stroke-width="3" />
+            <circle cx="96" cy="442" r="22" fill="#334155" />
+            <circle cx="192" cy="442" r="34" fill="#e2e8f0" stroke="#475569" stroke-width="3" />
+            <circle cx="192" cy="442" r="22" fill="#334155" />
+            <text x="144" y="402" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">HC-SR04 超声波测距</text>
+            <text x="144" y="518" text-anchor="middle" font-size="10" fill="#dbeafe">采样周期 50 ms · 盲区 &lt; 2 cm</text>
+          </g>
+
+          <!-- ==================== 左下：DHT11 温湿度模块 ==================== -->
+          <g id="mod-dht11" class="module-group" onclick="filterByModule('dht11')">
+            <rect x="30" y="574" width="248" height="148" rx="10" fill="#0369a1" stroke="#0c4a6e" stroke-width="2" />
+            <rect x="50" y="594" width="54" height="66" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5" />
+            <path d="M58 606 H96 M58 618 H96 M58 630 H96 M58 642 H96 M70 598 V654 M84 598 V654" stroke="#0284c7" stroke-width="1.2" />
+            <text x="166" y="616" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">DHT11 温湿度模块</text>
+            <text x="166" y="636" text-anchor="middle" font-size="10" fill="#e0f2fe">单总线数字输出 · 2s 周期</text>
+            <text x="148" y="692" text-anchor="middle" font-size="9.5" fill="#bae6fd">3-pin 模块直连 A0（4-pin 芯片需上拉10kΩ）</text>
+          </g>
+
+          <!-- ==================== 右上：无源蜂鸣器 ==================== -->
+          <g id="mod-buzzer" class="module-group" onclick="filterByModule('buzzer')">
+            <rect x="975" y="48" width="270" height="145" rx="10" fill="#5b21b6" stroke="#4c1d95" stroke-width="2" />
+            <circle cx="1182" cy="116" r="34" fill="#111827" stroke="#c4b5fd" stroke-width="2" />
+            <circle cx="1182" cy="116" r="9" fill="#d1d5db" />
+            <text x="1085" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">无源蜂鸣器</text>
+            <text x="1085" y="108" text-anchor="middle" font-size="10.5" fill="#ede9fe">tone() 方波驱动</text>
+            <text x="1085" y="126" text-anchor="middle" font-size="10" fill="#ddd6fe">1500Hz 缓鸣 / 2400Hz 急鸣</text>
+          </g>
+
+          <!-- ==================== 右中：报警 LED + 220Ω ==================== -->
+          <g id="mod-led" class="module-group" onclick="filterByModule('led')">
+            <rect x="975" y="232" width="270" height="140" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+            <circle cx="1185" cy="294" r="18" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
+            <text x="1185" y="298" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">LED</text>
+            <text x="1082" y="274" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2937">报警指示 LED</text>
+            <text x="1082" y="294" text-anchor="middle" font-size="10.5" fill="#4b5563">正极长脚串 220Ω 接 D13</text>
+            <text x="1082" y="312" text-anchor="middle" font-size="10" fill="#6b7280">与 LY-F2 板载 L 灯同步</text>
+          </g>
+
+          <!-- ==================== 右下：双交互按键 ==================== -->
+          <g id="mod-keys" class="module-group" onclick="filterByModule('keys')">
+            <rect x="975" y="418" width="270" height="132" rx="10" fill="#ffffff" stroke="#db2777" stroke-width="2" />
+            <rect x="1156" y="454" width="44" height="44" rx="5" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5" />
+            <circle cx="1178" cy="476" r="12" fill="#1f2937" />
+            <text x="1072" y="456" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">按键 1：KEY_MODE</text>
+            <text x="1072" y="478" text-anchor="middle" font-size="10.5" fill="#374151">切换 COMP / RAW / HOLD</text>
+            <text x="1072" y="497" text-anchor="middle" font-size="10" fill="#6b7280">对角接入，内部上拉低电平有效</text>
+
+            <rect x="975" y="582" width="270" height="132" rx="10" fill="#ffffff" stroke="#db2777" stroke-width="2" />
+            <rect x="1156" y="618" width="44" height="44" rx="5" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5" />
+            <circle cx="1178" cy="640" r="12" fill="#1f2937" />
+            <text x="1072" y="620" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">按键 2：KEY_THR</text>
+            <text x="1072" y="642" text-anchor="middle" font-size="10.5" fill="#374151">循环阈值 15 / 30 / 50 / OFF</text>
+            <text x="1072" y="661" text-anchor="middle" font-size="10" fill="#6b7280">对角接入，内部上拉低电平有效</text>
+          </g>
+
+          <g id="modulePinsLayer"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 右侧接线核对表与注意事项 -->
+    <div class="sidebar">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>接线核对清单（点击高亮 · 勾选打卡）</h2>
+        </div>
+        <div class="filter-tabs" id="filterTabs">
+          <button class="tab active" data-mod="all" onclick="filterByModule('all')">全部</button>
+          <button class="tab" data-mod="lcd" onclick="filterByModule('lcd')">LCD1602</button>
+          <button class="tab" data-mod="hcsr04" onclick="filterByModule('hcsr04')">超声波</button>
+          <button class="tab" data-mod="dht11" onclick="filterByModule('dht11')">DHT11</button>
+          <button class="tab" data-mod="buzzer" onclick="filterByModule('buzzer')">蜂鸣器</button>
+          <button class="tab" data-mod="led" onclick="filterByModule('led')">LED</button>
+          <button class="tab" data-mod="keys" onclick="filterByModule('keys')">按键</button>
+        </div>
+        <div class="checklist" id="checklist"></div>
+      </div>
+
+      <div class="panel tips-box">
+        <h2 style="margin:0 0 6px 0; font-size:14px;">动手前必看防踩坑要点</h2>
+        <ul>
+          <li><strong>1602 无显示/全是白块</strong>：一定要接好 <code>V0</code>（第 3 脚）到电位器中间抽头，上电后缓慢拧电位器即可显字。</li>
+          <li><strong>背光防烧</strong>：<code>A</code>（15 脚）务必串接 <code>220Ω</code> 电阻再接 <code>5V</code>，不可直连。</li>
+          <li><strong>四脚微动按键</strong>：内部两两直通，务必接<strong>对角两个脚</strong>，防止一插上就永久短路导通。</li>
+          <li><strong>DHT11 采样说明</strong>：3-pin 模块小板自带上拉电阻，<code>DATA</code> 直连 <code>A0</code> 即可；上电后约 1 秒自动刷新温度与湿度。</li>
+          <li><strong>共地原则</strong>：左右两侧电源轨的 <code>5V</code> 与 <code>GND</code> 必须与 LY-F2 扩展排针可靠相连，避免参考电位漂移。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const mcuPins = {};
+    const topRed = ["SCL", "SDA", "AREF", "GND_TOP", "D13", "D12", "D11", "D10", "D9", "D8"];
+    topRed.forEach((name, idx) => {
+      mcuPins[name] = { x: 478 + idx * 15, y: 257, label: name === "GND_TOP" ? "GND" : name.replace("D", ""), pos: "top" };
+    });
+
+    const topYellow = ["D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0"];
+    topYellow.forEach((name, idx) => {
+      mcuPins[name] = { x: 646 + idx * 15, y: 257, label: name.replace("D", ""), pos: "top" };
+    });
+
+    const botGreen = ["IOREF", "RST", "3V3", "5V_MAIN", "GND_M1", "GND_M2", "VIN"];
+    botGreen.forEach((name, idx) => {
+      const lbl = name.startsWith("5V") ? "5V" : name.startsWith("GND") ? "GND" : name;
+      mcuPins[name] = { x: 512 + idx * 15, y: 511, label: lbl, pos: "bot" };
+    });
+
+    const botBlue = ["A0", "A1", "A2", "A3", "A4", "A5"];
+    botBlue.forEach((name, idx) => {
+      mcuPins[name] = { x: 646 + idx * 15, y: 511, label: name, pos: "bot" };
+    });
+
+    mcuPins["EXT_5V_1"]  = { x: 794, y: 348, label: "5V",  pos: "right" };
+    mcuPins["EXT_5V_2"]  = { x: 810, y: 348, label: "5V",  pos: "right" };
+    mcuPins["EXT_5V_3"]  = { x: 794, y: 378, label: "5V",  pos: "right" };
+    mcuPins["EXT_GND_1"] = { x: 794, y: 430, label: "GND", pos: "right" };
+    mcuPins["EXT_GND_2"] = { x: 810, y: 430, label: "GND", pos: "right" };
+    mcuPins["EXT_GND_3"] = { x: 794, y: 460, label: "GND", pos: "right" };
+
+    const modPins = {};
+    const lcdPinNames = ["VSS","VDD","V0","RS","RW","E","D0","D1","D2","D3","D4","D5","D6","D7","A","K"];
+    lcdPinNames.forEach((p, idx) => {
+      modPins["LCD_" + p] = { x: 45 + idx * 18.5, y: 188, label: p, align: "bot" };
+    });
+
+    modPins["POT_5V"]  = { x: 56,  y: 254, label: "5V",  align: "top" };
+    modPins["POT_V0"]  = { x: 97,  y: 254, label: "V0",  align: "top" };
+    modPins["POT_GND"] = { x: 138, y: 254, label: "GND", align: "top" };
+
+    modPins["R_BL_L"] = { x: 214, y: 279, label: "A",  align: "left" };
+    modPins["R_BL_R"] = { x: 322, y: 279, label: "5V", align: "right" };
+
+    ["VCC", "Trig", "Echo", "GND"].forEach((p, idx) => {
+      modPins["SR04_" + p] = { x: 268, y: 416 + idx * 24, label: p, align: "left" };
+    });
+
+    ["VCC", "GND", "DATA"].forEach((p, idx) => {
+      modPins["DHT_" + p] = { x: 268, y: 608 + idx * 26, label: p, align: "left" };
+    });
+
+    modPins["BUZ_S"]   = { x: 984, y: 100, label: "S(+)", align: "right" };
+    modPins["BUZ_GND"] = { x: 984, y: 136, label: "GND",  align: "right" };
+
+    modPins["LED_POS"] = { x: 984, y: 280, label: "+(220Ω)", align: "right" };
+    modPins["LED_GND"] = { x: 984, y: 318, label: "GND",    align: "right" };
+
+    modPins["K1_S"]   = { x: 984, y: 462, label: "SIG", align: "right" };
+    modPins["K1_GND"] = { x: 984, y: 500, label: "GND", align: "right" };
+    modPins["K2_S"]   = { x: 984, y: 626, label: "SIG", align: "right" };
+    modPins["K2_GND"] = { x: 984, y: 664, label: "GND", align: "right" };
+
+    const wires = [
+      { id: "PWR_L_5V",  mod: "all", color: "#dc2626", title: "左电源轨 5V ← 主板 5V", detail: "LY-F2 [5V] → 左侧 5V 红色电源轨",
+        pts: [[mcuPins["5V_MAIN"].x, 511], [mcuPins["5V_MAIN"].x, 558], [375, 558]] },
+      { id: "PWR_L_GND", mod: "all", color: "#1f2937", title: "左电源轨 GND ← 主板 GND", detail: "LY-F2 [GND] → 左侧 GND 黑色地线轨",
+        pts: [[mcuPins["GND_M1"].x, 511], [mcuPins["GND_M1"].x, 574], [386, 574]] },
+      { id: "PWR_R_5V",  mod: "all", color: "#dc2626", title: "右电源轨 5V ← 扩展 5V", detail: "LY-F2 [扩展 5V] → 右侧 5V 红色电源轨",
+        pts: [[810, 348], [895, 348]] },
+      { id: "PWR_R_GND", mod: "all", color: "#1f2937", title: "右电源轨 GND ← 扩展 GND", detail: "LY-F2 [扩展 GND] → 右侧 GND 黑色地线轨",
+        pts: [[810, 430], [906, 430]] },
+
+      { id: "W_LCD_VSS", mod: "lcd", color: "#1f2937", title: "LCD Pin1 (VSS) → GND", detail: "LCD1602 [1:VSS] → 左侧 GND 地线轨",
+        pts: [[modPins["LCD_VSS"].x, 188], [modPins["LCD_VSS"].x, 224], [386, 224]] },
+      { id: "W_LCD_VDD", mod: "lcd", color: "#dc2626", title: "LCD Pin2 (VDD) → 5V", detail: "LCD1602 [2:VDD] → 左侧 5V 电源轨",
+        pts: [[modPins["LCD_VDD"].x, 188], [modPins["LCD_VDD"].x, 214], [375, 214]] },
+      { id: "W_LCD_V0",  mod: "lcd", color: "#0284c7", title: "LCD Pin3 (V0) ← 电位器中脚", detail: "LCD1602 [3:V0] → 10kΩ 电位器中间抽头",
+        pts: [[modPins["LCD_V0"].x, 188], [modPins["LCD_V0"].x, 232], [97, 232], [97, 254]] },
+      { id: "W_POT_5V",  mod: "lcd", color: "#dc2626", title: "电位器左脚 → 5V", detail: "10kΩ 电位器左脚 → 左侧 5V 电源轨",
+        pts: [[56, 254], [56, 240], [16, 240], [16, 346], [375, 346]] },
+      { id: "W_POT_GND", mod: "lcd", color: "#1f2937", title: "电位器右脚 → GND", detail: "10kΩ 电位器右脚 → 左侧 GND 地线轨",
+        pts: [[138, 254], [138, 240], [182, 240], [182, 358], [386, 358]] },
+      { id: "W_LCD_RW",  mod: "lcd", color: "#1f2937", title: "LCD Pin5 (RW) → GND", detail: "LCD1602 [5:RW] → 左侧 GND（固定写模式）",
+        pts: [[modPins["LCD_RW"].x, 188], [modPins["LCD_RW"].x, 206], [386, 206]] },
+      { id: "W_LCD_A",   mod: "lcd", color: "#ea580c", title: "LCD Pin15 (A) → 220Ω → 5V", detail: "LCD1602 [15:A] → 220Ω 限流电阻 → 5V",
+        pts: [[modPins["LCD_A"].x, 188], [modPins["LCD_A"].x, 236], [214, 236], [214, 279]] },
+      { id: "W_BL_5V",   mod: "lcd", color: "#dc2626", title: "220Ω 右端 → 5V", detail: "220Ω 背光电阻另一端 → 左侧 5V 电源轨",
+        pts: [[322, 279], [375, 279]] },
+      { id: "W_LCD_K",   mod: "lcd", color: "#1f2937", title: "LCD Pin16 (K) → GND", detail: "LCD1602 [16:K] → 左侧 GND 地线轨",
+        pts: [[modPins["LCD_K"].x, 188], [modPins["LCD_K"].x, 198], [386, 198]] },
+
+      { id: "W_LCD_RS", mod: "lcd", color: "#0284c7", title: "LCD Pin4 (RS) → D12", detail: "LCD1602 [4:RS] → LY-F2 [D12]",
+        pts: [[modPins["LCD_RS"].x, 188], [modPins["LCD_RS"].x, 226], [350, 226], [350, 74], [mcuPins["D12"].x, 74], [mcuPins["D12"].x, 257]] },
+      { id: "W_LCD_E",  mod: "lcd", color: "#0369a1", title: "LCD Pin6 (E) → D11", detail: "LCD1602 [6:E] → LY-F2 [D11]",
+        pts: [[modPins["LCD_E"].x, 188], [modPins["LCD_E"].x, 218], [358, 218], [358, 92], [mcuPins["D11"].x, 92], [mcuPins["D11"].x, 257]] },
+      { id: "W_LCD_D4", mod: "lcd", color: "#0ea5e9", title: "LCD Pin11 (D4) → D5", detail: "LCD1602 [11:D4] → LY-F2 [D5]",
+        pts: [[modPins["LCD_D4"].x, 188], [modPins["LCD_D4"].x, 110], [mcuPins["D5"].x, 110], [mcuPins["D5"].x, 257]] },
+      { id: "W_LCD_D5", mod: "lcd", color: "#0284c7", title: "LCD Pin12 (D5) → D4", detail: "LCD1602 [12:D5] → LY-F2 [D4]",
+        pts: [[modPins["LCD_D5"].x, 188], [modPins["LCD_D5"].x, 128], [mcuPins["D4"].x, 128], [mcuPins["D4"].x, 257]] },
+      { id: "W_LCD_D6", mod: "lcd", color: "#0369a1", title: "LCD Pin13 (D6) → D3", detail: "LCD1602 [13:D6] → LY-F2 [D3]",
+        pts: [[modPins["LCD_D6"].x, 188], [modPins["LCD_D6"].x, 146], [mcuPins["D3"].x, 146], [mcuPins["D3"].x, 257]] },
+      { id: "W_LCD_D7", mod: "lcd", color: "#0c4a6e", title: "LCD Pin14 (D7) → D2", detail: "LCD1602 [14:D7] → LY-F2 [D2]",
+        pts: [[modPins["LCD_D7"].x, 188], [modPins["LCD_D7"].x, 164], [mcuPins["D2"].x, 164], [mcuPins["D2"].x, 257]] },
+
+      { id: "W_SR_VCC",  mod: "hcsr04", color: "#dc2626", title: "HC-SR04 VCC → 5V", detail: "HC-SR04 [VCC] → 左侧 5V 电源轨",
+        pts: [[268, 416], [375, 416]] },
+      { id: "W_SR_TRIG", mod: "hcsr04", color: "#059669", title: "HC-SR04 Trig → D9", detail: "HC-SR04 [Trig] → LY-F2 [D9]",
+        pts: [[268, 440], [344, 440], [344, 182], [mcuPins["D9"].x, 182], [mcuPins["D9"].x, 257]] },
+      { id: "W_SR_ECHO", mod: "hcsr04", color: "#10b981", title: "HC-SR04 Echo → D8", detail: "HC-SR04 [Echo] → LY-F2 [D8]",
+        pts: [[268, 464], [334, 464], [334, 198], [mcuPins["D8"].x, 198], [mcuPins["D8"].x, 257]] },
+      { id: "W_SR_GND",  mod: "hcsr04", color: "#1f2937", title: "HC-SR04 GND → GND", detail: "HC-SR04 [GND] → 左侧 GND 地线轨",
+        pts: [[268, 488], [386, 488]] },
+
+      { id: "W_DHT_VCC",  mod: "dht11", color: "#dc2626", title: "DHT11 VCC → 5V", detail: "DHT11 模块 [VCC] → 左侧 5V 电源轨",
+        pts: [[268, 608], [375, 608]] },
+      { id: "W_DHT_GND",  mod: "dht11", color: "#1f2937", title: "DHT11 GND → GND", detail: "DHT11 模块 [GND] → 左侧 GND 地线轨",
+        pts: [[268, 634], [386, 634]] },
+      { id: "W_DHT_DATA", mod: "dht11", color: "#d97706", title: "DHT11 DATA → A0", detail: "DHT11 模块 [DATA] → LY-F2 [A0 (D14)]",
+        pts: [[268, 660], [mcuPins["A0"].x, 660], [mcuPins["A0"].x, 511]] },
+
+      { id: "W_BUZ_S",   mod: "buzzer", color: "#7c3aed", title: "蜂鸣器 S(+) → D10", detail: "无源蜂鸣器 [S/+] → LY-F2 [D10] (tone)",
+        pts: [[984, 100], [856, 100], [856, 182], [mcuPins["D10"].x, 182], [mcuPins["D10"].x, 257]] },
+      { id: "W_BUZ_GND", mod: "buzzer", color: "#1f2937", title: "蜂鸣器 GND → GND", detail: "无源蜂鸣器 [-] → 右侧 GND 地线轨",
+        pts: [[984, 136], [906, 136]] },
+
+      { id: "W_LED_POS", mod: "led", color: "#9333ea", title: "报警 LED (+) → 220Ω → D13", detail: "LED 正极串 220Ω → LY-F2 [D13]",
+        pts: [[984, 280], [842, 280], [842, 212], [mcuPins["D13"].x, 212], [mcuPins["D13"].x, 257]] },
+      { id: "W_LED_GND", mod: "led", color: "#1f2937", title: "报警 LED (-) → GND", detail: "LED 负极短脚 → 右侧 GND 地线轨",
+        pts: [[984, 318], [906, 318]] },
+
+      { id: "W_K1_SIG", mod: "keys", color: "#db2777", title: "KEY_MODE → D7", detail: "按键 1 一脚 → LY-F2 [D7] (内部上拉)",
+        pts: [[984, 462], [866, 462], [866, 198], [mcuPins["D7"].x, 198], [mcuPins["D7"].x, 257]] },
+      { id: "W_K1_GND", mod: "keys", color: "#1f2937", title: "KEY_MODE 另一脚 → GND", detail: "按键 1 对角脚 → 右侧 GND 地线轨",
+        pts: [[984, 500], [906, 500]] },
+      { id: "W_K2_SIG", mod: "keys", color: "#ec4899", title: "KEY_THR → D6", detail: "按键 2 一脚 → LY-F2 [D6] (内部上拉)",
+        pts: [[984, 626], [876, 626], [876, 212], [mcuPins["D6"].x, 212], [mcuPins["D6"].x, 257]] },
+      { id: "W_K2_GND", mod: "keys", color: "#1f2937", title: "KEY_THR 另一脚 → GND", detail: "按键 2 对角脚 → 右侧 GND 地线轨",
+        pts: [[984, 664], [906, 664]] },
+    ];
+
+    function el(tag, attrs, text) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    const mcuLayer = document.getElementById("mcuPinsLayer");
+    for (const [key, p] of Object.entries(mcuPins)) {
+      mcuLayer.appendChild(el("circle", { cx: p.x, cy: p.y, r: 4.2, fill: "#111827", stroke: "#f9fafb", "stroke-width": 1.2 }));
+      let tx = p.x, ty = p.y, anchor = "middle";
+      if (p.pos === "top") { ty = p.y + 19; }
+      else if (p.pos === "bot") { ty = p.y - 14; }
+      else if (p.pos === "right") { tx = p.x - 10; ty = p.y + 3; anchor = "end"; }
+      const txt = el("text", { x: tx, y: ty, "text-anchor": anchor, fill: "#ffffff", class: "pin-label", "font-size": "8.2" }, p.label);
+      mcuLayer.appendChild(txt);
+    }
+
+    const modLayer = document.getElementById("modulePinsLayer");
+    for (const [key, p] of Object.entries(modPins)) {
+      modLayer.appendChild(el("circle", { cx: p.x, cy: p.y, r: 4.5, fill: "#f59e0b", stroke: "#111827", "stroke-width": 1.2, class: "pin-dot" }));
+      let tx = p.x, ty = p.y, anchor = "middle", color = "#0f172a";
+      if (p.align === "bot") { ty = p.y - 9; color = "#ffffff"; }
+      else if (p.align === "top") { ty = p.y + 14; }
+      else if (p.align === "left") { tx = p.x - 8; ty = p.y + 3.5; anchor = "end"; color = "#ffffff"; }
+      else if (p.align === "right") {
+        tx = p.x + 8; ty = p.y + 3.5; anchor = "start";
+        color = key.startsWith("BUZ") ? "#ffffff" : "#0f172a";
+      }
+      modLayer.appendChild(el("text", { x: tx, y: ty, "text-anchor": anchor, fill: color, class: "pin-label", "font-size": "8.8" }, p.label));
+    }
+
+    const wiresLayer = document.getElementById("wiresLayer");
+    wires.forEach(w => {
+      const d = w.pts.map((pt, i) => (i === 0 ? "M" : "L") + pt[0] + " " + pt[1]).join(" ");
+      const path = el("path", { d, stroke: w.color, class: "wire", "data-id": w.id, "data-mod": w.mod });
+      path.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectWire(w.id);
+      });
+      wiresLayer.appendChild(path);
+
+      const first = w.pts[0];
+      const last = w.pts[w.pts.length - 1];
+      wiresLayer.appendChild(el("circle", { cx: first[0], cy: first[1], r: 3.3, fill: w.color }));
+      wiresLayer.appendChild(el("circle", { cx: last[0], cy: last[1], r: 3.3, fill: w.color }));
+    });
+
+    const STORAGE_KEY = "lyf2_ultrasonic_wiring_done_v2";
+    let checkedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let activeMod = "all";
+    let selectedWireId = null;
+
+    function saveChecked() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...checkedSet]));
+    }
+
+    function updateProgress() {
+      const total = wires.length;
+      const done = wires.filter(w => checkedSet.has(w.id)).length;
+      document.getElementById("progressText").textContent = `接线进度：${done} / ${total}`;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklist");
+      container.innerHTML = "";
+      const visible = wires.filter(w => activeMod === "all" || w.mod === activeMod);
+
+      visible.forEach(w => {
+        const row = document.createElement("div");
+        row.className = "wire-row" + (checkedSet.has(w.id) ? " checked" : "") + (selectedWireId === w.id ? " selected" : "");
+        row.onclick = () => selectWire(w.id);
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checkedSet.has(w.id);
+        cb.onclick = (e) => {
+          e.stopPropagation();
+          if (cb.checked) checkedSet.add(w.id);
+          else checkedSet.delete(w.id);
+          saveChecked();
+          applyVisualState();
+          renderChecklist();
+          updateProgress();
+        };
+
+        const bar = document.createElement("span");
+        bar.className = "wire-color-bar";
+        bar.style.background = w.color;
+
+        const info = document.createElement("div");
+        info.innerHTML = `<div><strong>${w.title}</strong></div><span class="wire-meta">${w.detail}</span>`;
+
+        row.appendChild(cb);
+        row.appendChild(bar);
+        row.appendChild(info);
+        container.appendChild(row);
+      });
+    }
+
+    function applyVisualState() {
+      document.querySelectorAll(".wire").forEach(el => {
+        const id = el.dataset.id;
+        const mod = el.dataset.mod;
+        el.classList.remove("dimmed", "active", "done-wire");
+
+        if (checkedSet.has(id)) el.classList.add("done-wire");
+
+        if (selectedWireId) {
+          if (id === selectedWireId) el.classList.add("active");
+          else el.classList.add("dimmed");
+        } else if (activeMod !== "all") {
+          if (mod === activeMod) el.classList.add("active");
+          else el.classList.add("dimmed");
+        }
+      });
+
+      const modMap = { lcd: "mod-lcd", hcsr04: "mod-hcsr04", dht11: "mod-dht11", buzzer: "mod-buzzer", led: "mod-led", keys: "mod-keys" };
+      for (const [m, gid] of Object.entries(modMap)) {
+        const g = document.getElementById(gid);
+        if (!g) continue;
+        g.classList.toggle("dimmed", activeMod !== "all" && activeMod !== m);
+      }
+    }
+
+    function filterByModule(mod) {
+      activeMod = mod;
+      selectedWireId = null;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.mod === mod));
+      applyVisualState();
+      renderChecklist();
+    }
+
+    function selectWire(id) {
+      selectedWireId = (selectedWireId === id) ? null : id;
+      applyVisualState();
+      renderChecklist();
+    }
+
+    function resetFilter() {
+      filterByModule("all");
+    }
+
+    function clearChecklist() {
+      checkedSet.clear();
+      saveChecked();
+      applyVisualState();
+      renderChecklist();
+      updateProgress();
+    }
+
+    renderChecklist();
+    updateProgress();
+    applyVisualState();
+  </script>
+</body>
+</html>

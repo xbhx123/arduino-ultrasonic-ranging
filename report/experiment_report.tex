@@ -1,0 +1,247 @@
+\documentclass[11pt,a4paper]{ctexart}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{red!60!black},
+  frame=single,
+  breaklines=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  showstringspaces=false
+}
+
+\title{\textbf{单片机原理与应用微型项目实验报告}\\[6pt]
+\large 基于 LY-F2 的温湿度声速补偿超声波测距与抗噪预警仪}
+\author{姓名：姜世骥 \quad 班级：2025级应用物理学（钱三强英才班） \quad 学号：\underline{\hspace{2.5cm}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+针对普通超声波测距系统硬编码固定声速（$340\ \mathrm{m/s}$）易引入环境温湿度系统误差、单次脉冲回波易受随机尖峰毛刺干扰以及阻塞式延时影响人机交互响应的问题，本实验基于朗译科技 LY-F2（ATmega328P）开发板，结合 HC-SR04 超声波传感器、DHT11 数字温湿度传感器、16-pin 4-bit 并口 LCD1602 液晶屏、无源蜂鸣器及双按键，设计并实现了带温湿度声速双参数补偿的超声波测距与近场分级预警仪。系统采用非阻塞时间片轮询架构、DHT11 单总线低频周期采样、去极值中位值平均滤波算法以及基于 \texttt{tone()} 的多级声光预警策略，并通过上位机串口回传 CSV 数据流进行免真值对照下的滤波抗噪与温湿度声速补偿稳定性定量验证。
+\end{abstract}
+
+\section{实验目的与系统设计指标}
+
+\subsection{实验目的}
+\begin{enumerate}
+  \item 掌握 ATmega328P 单片机（LY-F2 开发板）GPIO、单总线数字传感器通信、微秒级脉宽测量、定时器方波输出与 4-bit 并口字符型液晶显示控制。
+  \item 理解声学飞行时间（Time-of-Flight, TOF）测距物理原理，掌握空气声速随温度与相对湿度变化的理论修正模型。
+  \item 实践嵌入式非阻塞状态机编程与数字滤波算法（去极值中位值平均滤波），并在无精密测距基准条件下通过时序抗噪对比定量评估滤波收敛效果。
+\end{enumerate}
+
+\subsection{系统技术指标}
+系统预期设计指标如表~\ref{tab:specs} 所示。
+\begin{table}[H]
+\centering
+\caption{系统设计技术指标}
+\label{tab:specs}
+\begin{tabular}{lll}
+\toprule
+指标项 & 设计目标 & 说明 \\
+\midrule
+有效测距范围 & $3\ \mathrm{cm} \sim 200\ \mathrm{cm}$ & 避开 HC-SR04 近场盲区（$<2\ \mathrm{cm}$） \\
+显示分辨率 & $0.1\ \mathrm{cm}$ / $1\ ^\circ\mathrm{C}$ / $1\%\,\mathrm{RH}$ & LCD1602 实时双行刷新 \\
+数字滤波策略 & 5 帧去极值中位值平均滤波 & 剔除单帧尖峰毛刺并降低稳态抖动 \\
+声速补偿模型 & $v(T, RH) = 331.4 + 0.607\,T + 0.0124\,RH$ & 由 DHT11 实测温湿度实时修正 \\
+采样与刷新周期 & 超声 $50\ \mathrm{ms}$ / DHT11 $2000\ \mathrm{ms}$ & 避开超声混响与 DHT11 最小采样间隔 \\
+近场分级预警 & 阈值 $15 / 30 / 50\ \mathrm{cm}$ / OFF & 缓鸣（$1500\ \mathrm{Hz}$）与急鸣（$2400\ \mathrm{Hz}$） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{系统总体架构与硬件设计}
+
+\subsection{系统总体框图}
+系统由感知层、核心控制层、人机交互与声光预警层以及上位机分析层构成，整体架构如图~\ref{fig:arch} 所示。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.1cm and 1.4cm,
+  block/.style={rectangle, draw=black!80, thick, rounded corners=3pt, minimum width=2.8cm, minimum height=1.0cm, align=center, fill=gray!6},
+  core/.style={rectangle, draw=blue!70!black, very thick, rounded corners=4pt, minimum width=3.6cm, minimum height=2.2cm, align=center, fill=blue!5},
+  arrow/.style={-{Stealth[scale=1.1]}, thick}
+]
+  \node[block] (us) {HC-SR04 超声模块\\(Trig D9 / Echo D8)};
+  \node[block, below=0.7cm of us] (dht) {DHT11 温湿度模块\\(单总线 DATA → A0)};
+  \node[block, below=0.7cm of dht] (key) {双交互按键\\(D7 模式 / D6 阈值)};
+
+  \node[core, right=1.6cm of dht] (mcu) {\textbf{LY-F2 主控板}\\(ATmega328P @ 16 MHz)\\[3pt]非阻塞调度 + 滤波\\+ 温湿度声速补偿解算};
+
+  \node[block, right=1.6cm of mcu, yshift=1.3cm] (lcd) {LCD1602 显示屏\\(16-pin 4-bit 并口)};
+  \node[block, right=1.6cm of mcu] (alarm) {无源蜂鸣器 + LED\\(D10 tone / D13)};
+  \node[block, right=1.6cm of mcu, yshift=-1.3cm] (pc) {上位机 Python 脚本\\(UART 115200 bps CSV)};
+
+  \draw[arrow] (us.east) -- ++(0.6,0) |- ([yshift=0.5cm]mcu.west);
+  \draw[arrow] (dht.east) -- (mcu.west);
+  \draw[arrow] (key.east) -- ++(0.6,0) |- ([yshift=-0.5cm]mcu.west);
+
+  \draw[arrow] ([yshift=0.5cm]mcu.east) -- ++(0.6,0) |- (lcd.west);
+  \draw[arrow] (mcu.east) -- (alarm.west);
+  \draw[arrow] ([yshift=-0.5cm]mcu.east) -- ++(0.6,0) |- (pc.west);
+\end{tikzpicture}
+\caption{系统总体硬件与数据流框图}
+\label{fig:arch}
+\end{figure}
+
+\subsection{引脚分配与定时器资源分析}
+LY-F2 v3.0 兼容 Arduino UNO R3 引脚定义，且板载多组扩展电源排针。LCD1602 采用 4-bit 并口接法（\texttt{RW} 固定接地），在保证全功能显示的同时节省 5 个数字引脚；DHT11 连接至 \texttt{A0}（复用为数字口 D14）。完整引脚映射如表~\ref{tab:pins} 所示。
+
+\begin{table}[H]
+\centering
+\caption{LY-F2 外设引脚分配表}
+\label{tab:pins}
+\begin{tabular}{llll}
+\toprule
+外设模块 & 模块引脚 & LY-F2 引脚 & 功能与电气说明 \\
+\midrule
+HC-SR04 & \texttt{Trig / Echo} & \texttt{D9 / D8} & $10\ \mu\mathrm{s}$ 触发与高电平脉宽测量 \\
+DHT11 模块 & \texttt{DATA} & \texttt{A0 (D14)} & 单总线数字温湿度采集（$2000\ \mathrm{ms}$ 周期） \\
+LCD1602 & \texttt{RS / E / RW} & \texttt{D12 / D11 / GND} & 固定写模式，电位器接 \texttt{V0} 调对比度 \\
+LCD1602 & \texttt{D4 -- D7} & \texttt{D5, D4, D3, D2} & 4-bit 并口数据总线；背光 \texttt{A} 串 $220\ \Omega$ \\
+无源蜂鸣器 & \texttt{S / +} & \texttt{D10} & Timer2 \texttt{tone()} 驱动方波 \\
+报警 LED & \texttt{+} & \texttt{D13} & 串 $220\ \Omega$ 限流电阻，与板载 L 灯联动 \\
+按键模块 & \texttt{MODE / THR} & \texttt{D7 / D6} & 启用 \texttt{INPUT\_PULLUP}，低电平有效 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{硬件资源无冲突说明}：ATmega328P 上 \texttt{tone()} 函数占用 Timer2（仅接管 \texttt{D3}/\texttt{D11} 的硬件 PWM 发生器功能），而 LCD1602 挂载于 \texttt{D3}（D6 数据线）与 \texttt{D11}（E 使能线）时仅使用普通数字高低电平切换（\texttt{digitalWrite}），因此蜂鸣器音频输出与 LCD1602 刷新之间不存在定时器冲突。
+
+\section{物理原理与软件算法设计}
+
+\subsection{温湿度双参数声速补偿模型}
+在标准大气压空气中，声速主要由热力学温度 $T_K$ 决定；同时由于水蒸气摩尔质量（$18\ \mathrm{g/mol}$）小于干空气平均摩尔质量（$28.96\ \mathrm{g/mol}$），湿空气的平均摩尔质量略微下降、绝热指数略微变化，使声速随相对湿度 $RH$（$\%$）小幅上升。工程近似公式如下：
+\begin{equation}
+  v(T, RH) \approx 331.4 + 0.607\,T + 0.0124\,RH \quad (\mathrm{m/s})
+\end{equation}
+其中 $T$ 为摄氏温度（$^\circ\mathrm{C}$），$RH \in [0, 100]$ 为相对湿度（$\%$）。若测得超声波往返渡越时间为 $\Delta t$（单位：$\mu\mathrm{s}$），则补偿后的单程距离（单位：$\mathrm{cm}$）为：
+\begin{equation}
+  d_{\mathrm{comp}} = \frac{1}{2} \cdot v(T, RH) \cdot \Delta t \times 10^{-4}
+\end{equation}
+常温 $25\ ^\circ\mathrm{C}$、相对湿度 $50\%$ 时真实声速约为 $347.2\ \mathrm{m/s}$；相比硬编码 $340\ \mathrm{m/s}$ 的常规写法，声速相对偏差达 $+2.1\%$。
+
+\subsection{DHT11 单总线与分时采样策略}
+DHT11 采用单总线数字协议，出厂已完成校准（温度精度 $\pm 2\ ^\circ\mathrm{C}$，湿度精度 $\pm 5\%\,\mathrm{RH}$），相比热敏电阻免去了串联分压匹配与非线性查表拟合。由于器件数据手册要求相邻两次读取间隔不低于 $1\text{–}2\ \mathrm{s}$，软件中设置独立定时器每 $2000\ \mathrm{ms}$ 更新一次温湿度缓存，同时测距主采样仍维持 $50\ \mathrm{ms}$ 高频节奏；此外对 $1\ ^\circ\mathrm{C}$ 量化步长引入的声速误差进行估算，$\Delta v / v \approx 0.18\%$，不会引起明显测距漂移。
+
+\subsection{去极值中位值平均滤波与非阻塞主控流程}
+软件主循环以 \texttt{millis()} 时间片驱动，避免长 \texttt{delay()} 阻塞按键响应与声光报警。每隔 $50\ \mathrm{ms}$ 采样一帧回波脉宽存入长度为 $N=5$ 的环形缓冲区：剔除超时异常值（$<115\ \mu\mathrm{s}$ 或 $>20000\ \mu\mathrm{s}$）后，对窗口内样本排序并舍去最大值与最小值，对中间 3 个样本求算术平均，从而在不依赖外部长度基准的情况下即可通过内部时序方差显著抑制突发遮挡毛刺与随机抖动。主程序流程如图~\ref{fig:flow} 所示。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 1.2cm,
+  startstop/.style={rectangle, rounded corners=8pt, draw=black, thick, minimum width=3.4cm, minimum height=0.7cm, align=center, fill=gray!10},
+  proc/.style={rectangle, draw=black, thick, minimum width=4.4cm, minimum height=0.7cm, align=center},
+  dec/.style={diamond, aspect=2.6, draw=black, thick, inner sep=1pt, align=center},
+  arrow/.style={-{Stealth[scale=1.0]}, thick}
+]
+  \node[startstop] (s) {上电初始化 LCD / DHT11 / 串口};
+  \node[proc, below=of s] (k) {非阻塞扫描按键（30 ms 消抖）\\更新工作模式与预警阈值};
+  \node[proc, below=of k] (dht) {若距上次 $\ge 2000\ \mathrm{ms}$：更新 DHT11 $(T, RH)$};
+  \node[dec, below=of dht] (t1) {距上次测距 $\ge 50\ \mathrm{ms}$?};
+  \node[proc, right=1.1cm of t1] (samp) {触发 HC-SR04 测脉宽\\滑动窗去极值滤波 + 温湿度声速补偿};
+  \node[proc, below=0.85cm of t1] (alm) {依据当前距离与阈值状态机\\更新无源蜂鸣器 \texttt{tone()} 与 LED};
+  \node[proc, below=of alm] (out) {定时刷新 LCD1602 (250 ms)\\与串口 CSV 上传 (200 ms)};
+
+  \draw[arrow] (s) -- (k);
+  \draw[arrow] (k) -- (dht);
+  \draw[arrow] (dht) -- (t1);
+  \draw[arrow] (t1) -- node[above]{\footnotesize 是} (samp);
+  \draw[arrow] (samp.south) |- (alm.east);
+  \draw[arrow] (t1) -- node[right]{\footnotesize 否} (alm);
+  \draw[arrow] (alm) -- (out);
+  \draw[arrow] (out.west) -- ++(-1.5,0) |- (k.west);
+\end{tikzpicture}
+\caption{主程序非阻塞时间片轮询流程图}
+\label{fig:flow}
+\end{figure}
+
+\section{滤波抗噪与声速补偿稳定性实验}
+
+\subsection{实验方案与数据对比}
+本实验无需精密刻度尺标定绝对真值，仅在探头前方放置固定平面目标（如书本或桌面挡板），通过上位机脚本连续采集 $100$ 帧串口 CSV 数据；期间在探头前快速挥手遮挡 $1\sim 2$ 次以人为注入突发尖峰毛刺，同时同步记录原始单次采样（$340\ \mathrm{m/s}$）、去极值中位平均滤波输出（$340\ \mathrm{m/s}$）与 DHT11 温湿度声速补偿输出三路序列的统计特征。实测统计如表~\ref{tab:noise_stats} 所示。
+
+\begin{table}[H]
+\centering
+\caption{滤波抗噪与温湿度声速补偿实测统计表（样本数 $N=100$，温度 $27.6\ ^\circ\mathrm{C}$，湿度 $46\%$，补偿声速 $v=348.7\ \mathrm{m/s}$）}
+\label{tab:noise_stats}
+{\small
+\begin{tabular}{lcccc}
+\toprule
+数据通道 & 均值 $\bar{d}$ (cm) & 标准差 $\sigma$ (cm) & 极差 $R_{\mathrm{pp}}$ (cm) & 相对固定声速修正 (cm) \\
+\midrule
+原始单次采样 ($340\ \mathrm{m/s}$) & 18.10 & 2.886 & 16.71 & 0.00 \\
+去极值中位平均滤波 ($340\ \mathrm{m/s}$) & 18.28 & 2.049 & 12.89 & 0.00 \\
+滤波 + 温湿度声速补偿 ($v(T,RH)$) & 18.75 & 2.101 & 13.23 & +0.47 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\noindent 实测结果显示：在 $N=100$ 帧连续采样（环境温度 $27.6\ ^\circ\mathrm{C}$、相对湿度 $46\%$，对应空气声速 $348.7\ \mathrm{m/s}$）下，原始单次采样标准差为 $\sigma_{\mathrm{raw}} = 2.886\ \mathrm{cm}$、极差为 $16.71\ \mathrm{cm}$；经 5 帧去极值中位值平均滤波后，标准差降至 $\sigma_{\mathrm{filt}} = 2.049\ \mathrm{cm}$（降幅 $29.0\%$），极差收敛至 $12.89\ \mathrm{cm}$；同时温湿度声速补偿相对固定 $340\ \mathrm{m/s}$ 基准给出 $+0.47\ \mathrm{cm}$ 的物理声速修正。
+
+\IfFileExists{../figures/fig1_filter_timeseries.png}{
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig1_filter_timeseries.png}
+  \caption{滤波抗噪与温湿度声速补偿时序对比}
+  \label{fig:filter_ts}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig2_stability_hist.png}
+  \caption{滤波前后稳态抖动分布收敛对比}
+  \label{fig:stab_hist}
+\end{minipage}
+\end{figure}
+}{
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{10pt}
+\textbf{[插图占位：运行 IDE 任务“采集滤波抗噪数据”并执行“一键出图并重编 PDF 报告”后自动嵌入图1与图2]}
+\vspace{10pt}}}
+\end{center}
+}
+
+\subsection{抗噪机理与物理误差分析}
+\begin{enumerate}
+  \item \textbf{单帧尖峰毛刺剔除机理}：人为挥手遮挡会在连续数据流中产生 $1\sim 2$ 帧突降异常值；由于 $N=5$ 滑动窗在排序后直接丢弃最大值与最小值，孤立尖峰被限制在极值位并被彻底剥离，不会污染中间 3 帧的均值输出。
+  \item \textbf{计时量化与稳态收敛性}：ATmega328P \texttt{pulseIn()} 时间分辨率约 $4\ \mu\mathrm{s}$（对应约 $0.07\ \mathrm{cm}$ 单程分辨力），3 帧均值进一步使随机量化涨落方差缩小，直方图分布由宽尾毛刺收敛为窄峰。
+  \item \textbf{温湿度声速修正效果}：对比滤波通道与补偿通道可知，常温室内环境声速普遍高于 $340\ \mathrm{m/s}$ 基准值，补偿后测距读数整体产生正向物理修正，避免了常温下系统性偏低读数。
+\end{enumerate}
+
+\section{调试排错记录与扩展展望}
+
+\subsection{典型调试问题与解决}
+\begin{itemize}
+  \item \textbf{LCD1602 通电有背光无字符}：检查 \texttt{V0} 引脚，确认接入电位器中心抽头并调节分压至约 $0.4 \sim 0.8\ \mathrm{V}$（对 $100\ \mathrm{k}\Omega$ 电位器约旋转至靠近 \texttt{GND} 端 $0\%\sim 5\%$ 行程）后字符清晰显示。
+  \item \textbf{DHT11 上电初期读数返回 NaN}：传感器上电需约 $1\ \mathrm{s}$ 稳定期且读取周期不可低于 $2\ \mathrm{s}$；代码中在 \texttt{setup()} 延时 $1000\ \mathrm{ms}$ 后首次采样，并在 \texttt{loop()} 中以 $2000\ \mathrm{ms}$ 间隔非阻塞轮询。
+  \item \textbf{无回波时界面卡顿}：\texttt{pulseIn()} 默认超时为 $1\ \mathrm{s}$，显式限制超时为 $25000\ \mu\mathrm{s}$ 后系统循环保持流畅。
+\end{itemize}
+
+\subsection{项目扩展方向}
+基于当前套件中配备的 \textbf{SG90 舵机}，可将 HC-SR04 探头架设于舵机转轴，每步进 $5^\circ$ 采样一次并打包角度--距离极坐标帧上传上位机，即可低成本升级为 \textbf{180° 桌面超声波声呐扫描雷达}。
+
+\end{document}

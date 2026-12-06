@@ -1,0 +1,3 @@
+default_fqbn: arduino:avr:uno
+default_port: COM19
+default_baudrate: 115200
