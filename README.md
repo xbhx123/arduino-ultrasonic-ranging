@@ -61,3 +61,11 @@ python scripts/collect_and_plot.py noise --port auto --frames 100
 # 3. 绘制时序与直方图
 python scripts/collect_and_plot.py plot
 ```
+
+## 许可证
+
+本项目采用 [MIT + No Capture License (MITNC-1.1)](LICENSE)（source-available，非 OSI 开源）。
+
+- SPDX: `LicenseRef-MITNC-1.1`
+- 除 LICENSE 中定义的 Excluded Party 外，任何人可自由使用、复制、修改、分发和商用。
+- 第三方代码、素材和依赖保留其各自原有的许可与版权。
